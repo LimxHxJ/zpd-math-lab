@@ -1,5 +1,4 @@
-# The CPU build of torch is installed first by build.sh on Render.
-# For local development: python -m pip install -r requirements.txt
+# PyTorch CPU version is installed separately by build.sh
 fastapi>=0.115,<1
 uvicorn>=0.30,<1
 pydantic>=2.8,<3
@@ -7,4 +6,3 @@ numpy>=1.26,<2
 pandas>=2.2,<3
 gymnasium>=1.0,<1.1
 stable-baselines3==2.5.0
-torch==2.5.1
