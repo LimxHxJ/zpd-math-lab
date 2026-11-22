@@ -9,7 +9,7 @@
 
 학생의 **6차원 학습 상태**를 입력하면 학습된 **PPO v6_3_1** 모델이 9단계 난이도(Tier 1~9) 중 하나를 추천합니다. 웹은 HTML·CSS·JavaScript 프런트엔드와 FastAPI 백엔드로 구성되며, 기존에 학습한 PPO 모델을 **재학습 없이 추론에 사용**합니다.
 
-![ZPD Math Lab 최신 웹 UI 미리보기](docs/ui_latest.png)
+![ZPD Math Lab 최신 웹 UI 미리보기](/ui_latest.png)
 
 *ZPD 설명·상태별 도움말·난이도 추천 결과를 보여주는 UI 미리보기입니다. 화면의 추천 예시는 UI 동작 확인용이며, 실제 결과는 배포된 PPO 모델과 입력 상태에 따라 달라집니다.*
 
