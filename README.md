@@ -4,7 +4,7 @@
 
 > **프로젝트 성격:** 가상 학생 환경에서 학습·검증된 연구용 데모입니다. 실제 문항 생성, 실제 학생의 정답률 측정, 수능 등급 예측 기능은 제공하지 않습니다.
 
-![ZPD Math Lab 웹사이트 화면 미리보기]
+[ZPD Math Lab 웹사이트 화면 미리보기]
 <img width="1191" height="1007" alt="image" src="https://github.com/user-attachments/assets/7e7875fe-530f-44ae-935c-b26ec29494be" />
 
 *웹 UI 미리보기: 추천 결과는 화면 연결 검사용 모의 응답이며 실제 PPO 체크포인트 추론 화면은 아닙니다.*
