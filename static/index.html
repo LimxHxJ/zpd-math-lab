@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#0b1324" />
   <meta name="description" content="학습된 PPO 강화학습 모델로 학생의 학습 상태에 맞는 수학 문제 난이도를 추천하는 연구 프로젝트 데모" />
   <title>ZPD Math Lab | 맞춤형 수학 난이도 추천</title>
-  <link rel="stylesheet" href="/static/styles.css" />
-  <script src="/static/app.js" defer></script>
+  <link rel="stylesheet" href="/static/styles.css?v=zpd-help-1" />
+  <script src="/static/app.js?v=zpd-help-1" defer></script>
 </head>
 <body>
   <div class="page-glow page-glow-one" aria-hidden="true"></div>
@@ -25,12 +25,31 @@
 
   <main class="frame">
     <section class="intro" aria-labelledby="page-title">
-      <div class="eyebrow"><span class="eyebrow-line"></span> ADAPTIVE MATHEMATICS LEARNING</div>
-      <h1 id="page-title">학생마다 다른 배움의 속도,<br /><span>문제 난이도도 달라져야 하니까.</span></h1>
-      <p>6가지 학습 상태를 입력하면, ZPD 기반 PPO 강화학습 모델이<br class="desktop-break" /> 지금 도전하기 적절한 수학 문제의 난이도를 추천합니다.</p>
-      <div class="intro-tags">
-        <span>6차원 학습 상태</span><span>9단계 난이도</span><span>Tier 공유 Actor</span>
+      <div class="eyebrow"><span class="eyebrow-line"></span> ZONE OF PROXIMAL DEVELOPMENT · ZPD</div>
+      <h1 id="page-title">혼자 풀기는 조금 어렵지만,<br /><span>도움을 받으면 해낼 수 있는 문제.</span></h1>
+      <p><strong>ZPD(근접발달영역)</strong>는 혼자서는 해결하기 어렵지만 교사나 친구의 도움을 받으면 해결할 수 있는 학습의 영역이에요.<br class="desktop-break" /> 이 프로젝트는 그 생각을 바탕으로 학생에게 적절히 도전적인 수학 문제 난이도를 추천해요.</p>
+      <div class="zpd-visual" aria-label="학습 난이도의 세 영역: 혼자 해결할 수 있는 영역, 도움을 받으면 할 수 있는 ZPD 영역, 현재는 어려운 영역">
+        <div class="zpd-zone zpd-zone-easy">
+          <span class="zpd-zone-icon" aria-hidden="true">✓</span>
+          <strong>혼자서도 할 수 있어요</strong>
+          <span>이미 익숙한 문제</span>
+        </div>
+        <div class="zpd-zone zpd-zone-growth">
+          <span class="zpd-zone-icon" aria-hidden="true">↗</span>
+          <strong>도움이 있으면 가능해요</strong>
+          <span>ZPD · 성장의 가능성이 있는 구간</span>
+        </div>
+        <div class="zpd-zone zpd-zone-hard">
+          <span class="zpd-zone-icon" aria-hidden="true">?</span>
+          <strong>지금은 조금 어려워요</strong>
+          <span>더 많은 준비가 필요한 문제</span>
+        </div>
       </div>
+      <div class="intro-bottom">
+        <p class="intro-disclaimer">* ZPD 구간은 이해를 돕기 위한 개념도입니다. 웹의 ZPD 판정은 실제 수업 관찰이 아닌 프로젝트의 난이도 규칙에 따른 추정입니다.</p>
+        <button type="button" class="zpd-more-btn" data-help="zpd" aria-controls="help-panel" aria-expanded="false">ZPD와 추천 원리 자세히 보기 <span aria-hidden="true">↗</span></button>
+      </div>
+      <div class="intro-tags"><span>6차원 학습 상태</span><span>9단계 수학 난이도</span><span>Tier별 공유 Actor · PPO</span></div>
     </section>
 
     <div class="workspace">
@@ -55,28 +74,28 @@
         <form id="student-form" novalidate>
           <div class="fields-grid">
             <div class="field">
-              <label for="estimate"><span class="field-number">01</span> 베이지안 추정 숙련도</label>
-              <p class="field-hint">현재 학습 수준 <span>0.05 – 1.00</span></p>
+              <div class="field-heading"><label for="estimate"><span class="field-number">01</span> 추정 숙련도</label><button type="button" class="field-help-btn" data-help="estimate" aria-label="추정 숙련도 자세한 설명" aria-controls="help-panel" aria-expanded="false" title="자세한 설명 보기">?</button></div>
+              <p class="field-hint">학생이 수학을 이해하는 추정 수준 <span>0.05 – 1.00</span></p>
               <input id="estimate" name="estimate" type="number" min="0.05" max="1" step="0.01" value="0.60" inputmode="decimal" required />
             </div>
             <div class="field">
-              <label for="accuracy"><span class="field-number">02</span> 최근 정답률</label>
-              <p class="field-hint">최근 풀이 성과 <span>0.00 – 1.00</span></p>
+              <div class="field-heading"><label for="accuracy"><span class="field-number">02</span> 최근 정답률</label><button type="button" class="field-help-btn" data-help="accuracy" aria-label="최근 정답률 자세한 설명" aria-controls="help-panel" aria-expanded="false" title="자세한 설명 보기">?</button></div>
+              <p class="field-hint">최근 최대 10문제의 정답 비율 <span>0.00 – 1.00</span></p>
               <input id="accuracy" name="accuracy" type="number" min="0" max="1" step="0.01" value="0.70" inputmode="decimal" required />
             </div>
             <div class="field">
-              <label for="relative_time"><span class="field-number">03</span> 상대 풀이 시간</label>
-              <p class="field-hint">0 = 빠름 · 1 = 느림 <span>0.00 – 1.00</span></p>
+              <div class="field-heading"><label for="relative_time"><span class="field-number">03</span> 상대 풀이 시간</label><button type="button" class="field-help-btn" data-help="relative_time" aria-label="상대 풀이 시간 자세한 설명" aria-controls="help-panel" aria-expanded="false" title="자세한 설명 보기">?</button></div>
+              <p class="field-hint">0=빠름 · <strong>0.50=기준 시간</strong> · 1=느림 <span>0 – 1</span></p>
               <input id="relative_time" name="relative_time" type="number" min="0" max="1" step="0.01" value="0.50" inputmode="decimal" required />
             </div>
             <div class="field">
-              <label for="errors"><span class="field-number">04</span> 연속 오답 횟수</label>
-              <p class="field-hint">5회 이상은 동일하게 반영 <span>0 – 5회 (정수)</span></p>
+              <div class="field-heading"><label for="errors"><span class="field-number">04</span> 연속 오답 횟수</label><button type="button" class="field-help-btn" data-help="errors" aria-label="연속 오답 횟수 자세한 설명" aria-controls="help-panel" aria-expanded="false" title="자세한 설명 보기">?</button></div>
+              <p class="field-hint">연속으로 틀린 횟수 · 5회에서 상한 <span>0 – 5회 (정수)</span></p>
               <input id="errors" name="errors" type="number" min="0" max="5" step="1" value="0" inputmode="numeric" required />
             </div>
             <div class="field">
-              <label for="previous_tier"><span class="field-number">05</span> 직전 문제 난이도</label>
-              <p class="field-hint">직전에 풀었던 문제 <span>Tier 1 – 9</span></p>
+              <div class="field-heading"><label for="previous_tier"><span class="field-number">05</span> 직전 문제 난이도</label><button type="button" class="field-help-btn" data-help="previous_tier" aria-label="직전 문제 난이도 자세한 설명" aria-controls="help-panel" aria-expanded="false" title="자세한 설명 보기">?</button></div>
+              <p class="field-hint">직전에 풀었던 문제의 단계 <span>Tier 1 – 9</span></p>
               <select id="previous_tier" name="previous_tier" required>
                 <option value="1">Tier 1 · 9등급</option>
                 <option value="2">Tier 2 · 8등급</option>
@@ -90,8 +109,8 @@
               </select>
             </div>
             <fieldset class="field hint-field">
-              <legend><span class="field-number">06</span> 직전 힌트 사용</legend>
-              <p class="field-hint">직전 문제에서 힌트를 사용했나요? <span>0 또는 1</span></p>
+              <legend><span class="field-number">06</span> 직전 힌트 사용 <button type="button" class="field-help-btn" data-help="last_hint" aria-label="직전 힌트 사용 자세한 설명" aria-controls="help-panel" aria-expanded="false" title="자세한 설명 보기">?</button></legend>
+              <p class="field-hint">바로 앞 문제에서 힌트 사용 여부 <span>0 = 아니요 · 1 = 예</span></p>
               <div class="hint-options">
                 <label class="hint-option"><input type="radio" name="last_hint" value="0" checked /><span>사용 안 함</span></label>
                 <label class="hint-option"><input type="radio" name="last_hint" value="1" /><span>사용함</span></label>
@@ -125,7 +144,27 @@
             <div class="orbit-point orbit-point-a"></div><div class="orbit-point orbit-point-b"></div>
           </div>
           <h3>나에게 맞는 다음 단계를 찾아보세요</h3>
-          <p>왼쪽에 학습 상태를 입력하고<br />추천 버튼을 누르면 결과가 표시됩니다.</p>
+          <p>왼쪽 입력 항목 옆의 <b>?</b>를 누르면 여기에서 설명을 볼 수 있어요.<br />추천 버튼을 누르면 PPO가 고른 난이도가 표시됩니다.</p>
+        </div>
+
+        <div id="help-panel" class="help-panel" hidden aria-live="polite">
+          <div class="help-topline">
+            <span id="help-counter" class="help-counter">STATE GUIDE</span>
+            <button type="button" id="help-close" class="help-close" aria-label="설명 닫고 추천 결과로 돌아가기">설명 닫기 <span aria-hidden="true">×</span></button>
+          </div>
+          <div class="help-icon" aria-hidden="true">?</div>
+          <h3 id="help-title">학습 상태 설명</h3>
+          <p id="help-summary" class="help-summary"></p>
+          <div class="help-detail-card">
+            <span class="help-card-label">쉬운 예시</span>
+            <p id="help-example"></p>
+          </div>
+          <div class="help-detail-card help-detail-card-usage">
+            <span class="help-card-label">추천에 어떻게 쓰이나요?</span>
+            <p id="help-usage"></p>
+          </div>
+          <p id="help-note" class="help-note"></p>
+          <p class="help-return-tip">설명을 닫으면 이전 추천 결과가 있다면 다시 표시됩니다.</p>
         </div>
 
         <div id="result-content" class="result-content" hidden aria-live="polite">
