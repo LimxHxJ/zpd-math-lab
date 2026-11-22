@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b1324" />
+  <meta name="description" content="학습된 PPO 강화학습 모델로 학생의 학습 상태에 맞는 수학 문제 난이도를 추천하는 연구 프로젝트 데모" />
+  <title>ZPD Math Lab | 맞춤형 수학 난이도 추천</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="page-glow page-glow-one" aria-hidden="true"></div>
+  <div class="page-glow page-glow-two" aria-hidden="true"></div>
+  <header class="site-header frame">
+    <a class="brand" href="/" aria-label="ZPD Math Lab 홈">
+      <span class="brand-symbol" aria-hidden="true">∑</span>
+      <span class="brand-name">ZPD <span>Math Lab</span></span>
+    </a>
+    <div class="header-right">
+      <span class="header-meta">PROJECT DEMO</span>
+      <span class="model-tag"><span class="small-dot" aria-hidden="true"></span> PPO v6_3_1</span>
+    </div>
+  </header>
+
+  <main class="frame">
+    <section class="intro" aria-labelledby="page-title">
+      <div class="eyebrow"><span class="eyebrow-line"></span> ADAPTIVE MATHEMATICS LEARNING</div>
+      <h1 id="page-title">학생마다 다른 배움의 속도,<br /><span>문제 난이도도 달라져야 하니까.</span></h1>
+      <p>6가지 학습 상태를 입력하면, ZPD 기반 PPO 강화학습 모델이<br class="desktop-break" /> 지금 도전하기 적절한 수학 문제의 난이도를 추천합니다.</p>
+      <div class="intro-tags">
+        <span>6차원 학습 상태</span><span>9단계 난이도</span><span>Tier 공유 Actor</span>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <section class="panel form-panel" aria-labelledby="input-title">
+        <div class="section-topline"><span class="step-chip">01</span><span>LEARNER PROFILE</span></div>
+        <div class="panel-heading">
+          <div>
+            <h2 id="input-title">학습 상태 입력</h2>
+            <p>현재 학생 상태에 해당하는 6개 항목을 입력하세요.</p>
+          </div>
+          <span class="form-count">6 FIELDS</span>
+        </div>
+
+        <div class="presets" aria-label="예시 상태 자동 입력">
+          <span>예시 불러오기</span>
+          <button type="button" class="preset-btn" data-preset="beginner">기초 학습자</button>
+          <button type="button" class="preset-btn" data-preset="middle">중간 학습자</button>
+          <button type="button" class="preset-btn" data-preset="advanced">상위 학습자</button>
+          <button type="button" class="preset-btn preset-random" data-preset="random">🎲 Random</button>
+        </div>
+
+        <form id="student-form" novalidate>
+          <div class="fields-grid">
+            <div class="field">
+              <label for="estimate"><span class="field-number">01</span> 베이지안 추정 숙련도</label>
+              <p class="field-hint">현재 학습 수준 <span>0.05 – 1.00</span></p>
+              <input id="estimate" name="estimate" type="number" min="0.05" max="1" step="0.01" value="0.60" inputmode="decimal" required />
+            </div>
+            <div class="field">
+              <label for="accuracy"><span class="field-number">02</span> 최근 정답률</label>
+              <p class="field-hint">최근 풀이 성과 <span>0.00 – 1.00</span></p>
+              <input id="accuracy" name="accuracy" type="number" min="0" max="1" step="0.01" value="0.70" inputmode="decimal" required />
+            </div>
+            <div class="field">
+              <label for="relative_time"><span class="field-number">03</span> 상대 풀이 시간</label>
+              <p class="field-hint">0 = 빠름 · 1 = 느림 <span>0.00 – 1.00</span></p>
+              <input id="relative_time" name="relative_time" type="number" min="0" max="1" step="0.01" value="0.50" inputmode="decimal" required />
+            </div>
+            <div class="field">
+              <label for="errors"><span class="field-number">04</span> 연속 오답 횟수</label>
+              <p class="field-hint">5회 이상은 동일하게 반영 <span>0 – 5회 (정수)</span></p>
+              <input id="errors" name="errors" type="number" min="0" max="5" step="1" value="0" inputmode="numeric" required />
+            </div>
+            <div class="field">
+              <label for="previous_tier"><span class="field-number">05</span> 직전 문제 난이도</label>
+              <p class="field-hint">직전에 풀었던 문제 <span>Tier 1 – 9</span></p>
+              <select id="previous_tier" name="previous_tier" required>
+                <option value="1">Tier 1 · 9등급</option>
+                <option value="2">Tier 2 · 8등급</option>
+                <option value="3">Tier 3 · 7등급</option>
+                <option value="4">Tier 4 · 6등급</option>
+                <option value="5" selected>Tier 5 · 5등급</option>
+                <option value="6">Tier 6 · 4등급</option>
+                <option value="7">Tier 7 · 3등급</option>
+                <option value="8">Tier 8 · 2등급</option>
+                <option value="9">Tier 9 · 1등급</option>
+              </select>
+            </div>
+            <fieldset class="field hint-field">
+              <legend><span class="field-number">06</span> 직전 힌트 사용</legend>
+              <p class="field-hint">직전 문제에서 힌트를 사용했나요? <span>0 또는 1</span></p>
+              <div class="hint-options">
+                <label class="hint-option"><input type="radio" name="last_hint" value="0" checked /><span>사용 안 함</span></label>
+                <label class="hint-option"><input type="radio" name="last_hint" value="1" /><span>사용함</span></label>
+              </div>
+            </fieldset>
+          </div>
+
+          <div id="form-error" class="error-message" role="alert" hidden></div>
+          <button id="submit-button" class="submit-button" type="submit">
+            <span id="submit-text">맞춤 난이도 추천받기</span>
+            <span class="button-arrow" aria-hidden="true">↗</span>
+          </button>
+          <p class="form-footnote">입력값은 추천 요청에만 사용하며 서버에 별도로 저장하지 않습니다.</p>
+        </form>
+      </section>
+
+      <section class="panel result-panel" aria-labelledby="result-title">
+        <div class="section-topline"><span class="step-chip">02</span><span>AI RECOMMENDATION</span></div>
+        <div class="panel-heading result-heading">
+          <div>
+            <h2 id="result-title">추천 결과</h2>
+            <p>학습된 PPO 모델이 선택한 다음 문제 난이도</p>
+          </div>
+          <span id="server-status" class="server-status checking"><span class="small-dot"></span> 연결 확인 중</span>
+        </div>
+
+        <div id="result-empty" class="result-empty" aria-live="polite">
+          <div class="placeholder-graphic" aria-hidden="true">
+            <div class="orbit orbit-large"></div><div class="orbit orbit-small"></div>
+            <span class="placeholder-center">∑</span>
+            <div class="orbit-point orbit-point-a"></div><div class="orbit-point orbit-point-b"></div>
+          </div>
+          <h3>나에게 맞는 다음 단계를 찾아보세요</h3>
+          <p>왼쪽에 학습 상태를 입력하고<br />추천 버튼을 누르면 결과가 표시됩니다.</p>
+        </div>
+
+        <div id="result-content" class="result-content" hidden aria-live="polite">
+          <div class="result-success"><span class="success-circle">✓</span> 개인 맞춤 추천이 완료됐어요</div>
+          <div class="recommend-label">RECOMMENDED LEVEL</div>
+          <div class="grade-display"><strong id="result-grade">—</strong><span>등급 수학 문제</span></div>
+          <div id="result-zpd" class="zpd-pill">ZPD 적합</div>
+
+          <div class="result-divider"></div>
+          <div class="result-stats">
+            <div><span class="stat-label">PPO 선택 행동</span><strong id="result-tier">Tier —</strong></div>
+            <div><span class="stat-label">입력한 추정 숙련도</span><strong id="result-ability">—</strong></div>
+            <div><span class="stat-label">추천 문제 난이도 가중치</span><strong id="result-difficulty">—</strong></div>
+            <div><span class="stat-label">가상 100명 기준 정답률</span><strong id="result-correct-rate">—</strong></div>
+          </div>
+          <p class="rate-note">* 설명용 가정: 숙련도가 0~1에 균등하게 분포한 100명 중 숙련도가 난이도 가중치 이상인 학생이 맞힌다고 간주합니다. 실제 학생 정답률·PPO 환경의 정답 확률은 아닙니다.</p>
+          <div class="tier-title-row"><strong>추천 난이도 위치</strong><span>쉬움 <span aria-hidden="true">→</span> 어려움</span></div>
+          <div id="tier-scale" class="tier-scale" aria-label="9단계 난이도 스케일"></div>
+          <div class="tier-legend">Tier 숫자가 커질수록 어려운 문제입니다. 각 Tier 아래 %는 가상 100명 기준 설명용 정답률입니다.</div>
+        </div>
+
+        <div class="explain-box">
+          <div class="explain-icon" aria-hidden="true">i</div>
+          <p><strong>안내</strong> 여기서 표시하는 1~9등급은 프로젝트의 가상 난이도 대응표입니다. 실제 수능 등급 판정이나 수학 문항 생성 기능은 제공하지 않습니다. ZPD 적합 여부는 모델의 추론과 별도로 계산한 규칙 기반 판정입니다. 표시한 가상 정답률은 균등분포 가정에 따른 예시이며 실제 학생 통계가 아닙니다.</p>
+        </div>
+      </section>
+    </div>
+    <footer class="footer"><span>ZPD MATH LAB · PPO REINFORCEMENT LEARNING PROJECT</span><span>Research prototype · v6_3_1</span></footer>
+  </main>
+</body>
+</html>
