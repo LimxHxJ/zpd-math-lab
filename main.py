@@ -155,9 +155,12 @@ def recommend(state: StudentState):
 
 @app.get("/api/ready", include_in_schema=False)
 def ready():
-    """Deployment readiness: require the trained PPO artifact to load."""
     try:
         get_model()
     except Exception:
-        raise HTTPException(status_code=503, detail="학습 모델을 로드할 수 없습니다.")
+        logger.exception("PPO model loading failed")
+        raise HTTPException(
+            status_code=503,
+            detail="학습 모델을 로드할 수 없습니다."
+        )
     return {"ready": True}
