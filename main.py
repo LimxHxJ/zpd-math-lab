@@ -5,6 +5,11 @@ The model is loaded only once on the first prediction; no training happens here.
 """
 from __future__ import annotations
 
+import logging
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
 import os
 from functools import lru_cache
 from pathlib import Path
