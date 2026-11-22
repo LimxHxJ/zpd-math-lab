@@ -8,6 +8,92 @@ const resultEmpty = document.getElementById("result-empty");
 const resultContent = document.getElementById("result-content");
 const serverStatus = document.getElementById("server-status");
 const tierScale = document.getElementById("tier-scale");
+const helpPanel = document.getElementById("help-panel");
+const helpClose = document.getElementById("help-close");
+const helpTriggers = Array.from(document.querySelectorAll("[data-help]"));
+let hasRecommendation = false;
+let pinnedHelp = null;
+let transientHelp = null;
+
+// UI-only explanations. Model inputs and FastAPI endpoints are unchanged.
+const helpTopics = {
+  estimate: {
+    counter: "01 / 06 · 학습 상태", title: "추정 숙련도란?",
+    summary: "학생이 현재 수학을 어느 정도 이해하고 있는지를 0.05~1.00 사이의 숫자로 나타낸 값이에요. 숫자가 클수록 익숙한 개념과 해결할 수 있는 문제의 범위가 넓다고 해석합니다. 실제 시험 점수와 동일한 값은 아니에요.",
+    example: "0.20은 아직 기초를 익히는 단계, 0.60은 중간 수준, 0.90은 높은 숙련도를 나타내는 예시예요. 이 데모에서는 직접 값을 입력하지만, 실제 학습 시뮬레이션에서는 학생 반응에 따라 베이지안 방식으로 계속 추정해요.",
+    usage: "PPO는 이 값을 기준으로 각 Tier의 난이도가 얼마나 적절한지 판단해요. 같은 Tier 7이라도 숙련도가 0.30인 학생에게는 많이 어렵고, 0.80인 학생에게는 적절한 도전이 될 수 있어요.",
+    note: "입력 범위: 0.05~1.00 · 점수가 아니라 모델 내부의 숙련도 척도입니다."
+  },
+  accuracy: {
+    counter: "02 / 06 · 학습 상태", title: "최근 정답률이란?",
+    summary: "학생이 최근에 풀어본 문제 중 얼마나 많이 맞혔는지를 나타내요. 0.00은 0%, 0.70은 70%, 1.00은 100%를 뜻해요. 최근의 학습 흐름을 이해하기 위한 값이에요.",
+    example: "최근 10문제 중 7문제를 맞혔다면 0.70을 입력하면 돼요. 5문제를 풀었고 3문제를 맞혔다면 0.60이에요. 가상 학생 환경에서는 최근 최대 10문제의 평균 정답률을 사용해요.",
+    usage: "추정 숙련도가 비슷한 학생이더라도 최근 정답률이 떨어졌다면 학습 상태가 달라졌을 수 있어요. PPO는 다른 다섯 입력값과 함께 이 변화를 참고하여 다음 Tier를 결정합니다.",
+    note: "입력 범위: 0.00~1.00 · 백분율 70%를 넣고 싶다면 70이 아니라 0.70을 입력해 주세요."
+  },
+  relative_time: {
+    counter: "03 / 06 · 학습 상태", title: "상대 풀이 시간이란?",
+    summary: "실제 분·초가 아니라, 해당 난이도 문제에 설정한 기준 풀이 시간과 비교한 상대적인 속도예요. 0에 가까울수록 빠르게 푼 편이고, 1에 가까울수록 오래 걸린 편이라고 해석해요.",
+    example: "0.30 = 기준보다 빠른 편 / 0.50 = 기준 시간과 비슷한 보통 속도 / 0.80 = 기준보다 느린 편. 예를 들어 기준 시간이 2분인 문제를 약 2분에 풀었다면 0.50에 해당해요.",
+    usage: "같은 문제를 맞혔더라도 아주 오래 고민했다면 그 문제를 어렵게 느꼈을 수 있어요. 이 입력값은 PPO가 학생의 풀이 부담을 판단하는 데 참고할 수 있는 정보예요.",
+    note: "입력 범위: 0.00~1.00 · 0.50은 전체 학생의 실제 평균 측정치가 아니라 시뮬레이션에서 정의한 기준 시간 수준입니다."
+  },
+  errors: {
+    counter: "04 / 06 · 학습 상태", title: "연속 오답 횟수란?",
+    summary: "가장 최근까지 문제를 연속으로 몇 번 틀렸는지 나타내요. 학생이 어려움을 겪는 상황인지 살펴보고, 계속 어려운 문제를 추천하지 않도록 돕기 위한 정보예요.",
+    example: "최근 풀이 결과가 '오답 → 오답 → 오답'이라면 3회예요. 다음 문제를 맞히면 연속 오답은 다시 0회가 돼요. 5회보다 더 많이 틀린 경우도 이 모델에서는 5회로 동일하게 다뤄요.",
+    usage: "연속 오답이 많아지면 모델의 회복 보상은 상대적으로 쉬운 문제를 선택하도록 유도해요. 예를 들어 숙련도 0.80이라도 연속 오답이 3회인 상태에서는 Tier 7 대신 Tier 6을 추천할 수 있어요.",
+    note: "입력 범위: 0~5회, 정수만 허용 · 5회 이상은 최대값 5로 처리합니다."
+  },
+  previous_tier: {
+    counter: "05 / 06 · 학습 상태", title: "직전 문제 난이도란?",
+    summary: "학생이 바로 직전에 풀었던 문제가 어떤 난이도 단계였는지 선택해요. 여기서는 Tier 1이 가장 쉬운 문제, Tier 9가 가장 어려운 문제를 뜻해요.",
+    example: "Tier 3은 프로젝트 기준 7등급 수준, Tier 5는 5등급 수준, Tier 7은 3등급 수준, Tier 9는 1등급 수준 문제로 표시해요. 이는 실제 수능 성적 등급과 동일한 의미는 아니에요.",
+    usage: "PPO는 앞서 풀었던 난이도와 학생 상태를 함께 고려해요. 다음 문제를 갑자기 너무 어렵게 바꾸거나 같은 난이도에 오래 머무는지 등을 학습 과정에서 판단할 수 있게 해주는 맥락 정보예요.",
+    note: "선택 범위: Tier 1~9 · 내부적으로는 학습 당시 사용한 난이도 가중치로 변환됩니다."
+  },
+  last_hint: {
+    counter: "06 / 06 · 학습 상태", title: "직전 힌트 사용이란?",
+    summary: "바로 앞 문제를 풀 때 힌트를 사용했는지 표시해요. '사용 안 함(0)'과 '사용함(1)' 중 하나를 선택하면 돼요.",
+    example: "문제를 혼자 풀었다면 0, 풀이 방향이나 단서를 제공받았다면 1을 선택해요. 같은 정답이라도 힌트의 도움으로 해결한 경우와 혼자 해결한 경우는 학습 맥락이 다를 수 있어요.",
+    usage: "가상 학생 환경은 힌트를 사용하면 정답 가능성이 높아지는 대신 숙련도 성장 폭을 줄이도록 설계되어 있어요. 이 항목은 PPO가 직전 학습 상황을 파악하기 위해 참고하는 6개 입력 중 하나예요.",
+    note: "입력 값: 0 또는 1 · 현재 문제에서 앞으로 힌트를 제공할지 결정하는 버튼은 아닙니다."
+  },
+  zpd: {
+    counter: "교육 이론 · 근접발달영역", title: "ZPD는 어떤 개념인가요?",
+    summary: "ZPD(Zone of Proximal Development)는 심리학자 비고츠키(Vygotsky)의 개념이에요. 학생이 혼자서는 아직 해결하지 못하지만, 선생님·친구 같은 사람의 안내나 도움을 받으면 해결할 수 있는 활동의 범위를 뜻해요.",
+    example: "이미 혼자 풀 수 있는 문제는 연습이 될 수 있어요. 반면 지금은 너무 어려운 문제는 도움을 받아도 부담스러울 수 있죠. ZPD에 해당하는 문제는 설명이나 힌트를 받으면 도전해 볼 수 있는 문제예요.",
+    usage: "이 프로젝트는 학생의 '추정 숙련도'와 문제의 'Tier 난이도'를 비교해 적절한 도전 수준을 계산하고, PPO가 9개 Tier 중 하나를 추천하도록 학습했어요. 즉 교육학 이론을 간단한 수치 모델로 구현한 연구용 데모예요.",
+    note: "중요: 'ZPD 적합'은 실제 교사의 관찰이나 학생의 도움 필요성을 실험적으로 측정한 결과가 아니라, 프로젝트에서 정의한 숙련도·난이도 기준의 판정입니다."
+  }
+};
+
+function refreshRecommendationPanel() {
+  const topic = pinnedHelp || transientHelp;
+  const showingHelp = Boolean(topic && helpTopics[topic]);
+  helpPanel.hidden = !showingHelp;
+  resultContent.hidden = showingHelp || !hasRecommendation;
+  resultEmpty.hidden = showingHelp || hasRecommendation;
+  helpTriggers.forEach(button => {
+    button.setAttribute("aria-expanded", String(showingHelp && button.dataset.help === topic));
+  });
+  if (showingHelp) {
+    const data = helpTopics[topic];
+    document.getElementById("help-counter").textContent = data.counter;
+    document.getElementById("help-title").textContent = data.title;
+    document.getElementById("help-summary").textContent = data.summary;
+    document.getElementById("help-example").textContent = data.example;
+    document.getElementById("help-usage").textContent = data.usage;
+    document.getElementById("help-note").textContent = data.note;
+  }
+}
+
+function dismissHelp() {
+  pinnedHelp = null;
+  transientHelp = null;
+  refreshRecommendationPanel();
+}
+
 
 const presets = {
   beginner: { estimate: 0.10, accuracy: 0.20, relative_time: 0.80, errors: 5, previous_tier: 2, last_hint: 1 },
@@ -57,7 +143,7 @@ function getNumber(id, label, min, max, integer = false) {
 function readState() {
   const checked = document.querySelector('input[name="last_hint"]:checked');
   return {
-    estimate: getNumber("estimate", "베이지안 추정 숙련도", 0.05, 1.0),
+    estimate: getNumber("estimate", "추정 숙련도", 0.05, 1.0),
     accuracy: getNumber("accuracy", "최근 정답률", 0, 1),
     relative_time: getNumber("relative_time", "상대 풀이 시간", 0, 1),
     errors: getNumber("errors", "연속 오답 횟수", 0, 5, true),
@@ -67,8 +153,8 @@ function readState() {
 }
 
 function resetResult() {
-  resultEmpty.hidden = false;
-  resultContent.hidden = true;
+  hasRecommendation = false;
+  refreshRecommendationPanel();
   hideError();
 }
 
@@ -113,8 +199,8 @@ function renderResult(data, state) {
   zpd.textContent = data.zpd_status_label || "판정 확인 불가";
   zpd.className = `zpd-pill ${["appropriate", "too_easy", "too_hard"].includes(data.zpd_status) ? data.zpd_status : ""}`;
   renderScale(tier);
-  resultEmpty.hidden = true;
-  resultContent.hidden = false;
+  hasRecommendation = true;
+  dismissHelp();
 }
 
 async function checkHealth() {
@@ -141,6 +227,7 @@ form.addEventListener("submit", async (event) => {
     showError(error.message);
     return;
   }
+  dismissHelp();
   submitButton.disabled = true;
   submitButton.classList.add("loading");
   submitText.textContent = "추천 결과 계산 중...";
@@ -160,8 +247,8 @@ form.addEventListener("submit", async (event) => {
     renderResult(data, state);
   } catch (error) {
     showError(error.message || "추천 요청에 실패했습니다. 서버 연결을 확인해 주세요.");
-    resultEmpty.hidden = false;
-    resultContent.hidden = true;
+    hasRecommendation = false;
+    refreshRecommendationPanel();
   } finally {
     submitButton.disabled = false;
     submitButton.classList.remove("loading");
@@ -189,4 +276,39 @@ document.querySelectorAll("[data-preset]").forEach((button) => {
   });
 });
 
+// Hover preview on desktop, click/tap to keep the explanation open.
+helpTriggers.forEach((button) => {
+  const topic = button.dataset.help;
+  if (!helpTopics[topic]) return;
+  button.addEventListener("mouseenter", () => {
+    transientHelp = topic;
+    refreshRecommendationPanel();
+  });
+  button.addEventListener("mouseleave", () => {
+    if (transientHelp === topic) transientHelp = null;
+    refreshRecommendationPanel();
+  });
+  button.addEventListener("focus", () => {
+    transientHelp = topic;
+    refreshRecommendationPanel();
+  });
+  button.addEventListener("blur", () => {
+    if (transientHelp === topic) transientHelp = null;
+    refreshRecommendationPanel();
+  });
+  button.addEventListener("click", () => {
+    const wasPinned = pinnedHelp === topic;
+    pinnedHelp = wasPinned ? null : topic;
+    transientHelp = wasPinned ? null : topic;
+    refreshRecommendationPanel();
+    if (!wasPinned && window.matchMedia("(max-width: 1080px)").matches) {
+      document.querySelector(".result-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  });
+});
+helpClose.addEventListener("click", dismissHelp);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && (pinnedHelp || transientHelp)) dismissHelp();
+});
+refreshRecommendationPanel();
 checkHealth();
