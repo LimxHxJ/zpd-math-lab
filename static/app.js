@@ -11,6 +11,10 @@ const tierScale = document.getElementById("tier-scale");
 const helpPanel = document.getElementById("help-panel");
 const helpClose = document.getElementById("help-close");
 const helpTriggers = Array.from(document.querySelectorAll("[data-help]"));
+const tierGuidePanel = document.getElementById("tier-guide-panel");
+const tierGuideOpen = document.getElementById("open-tier-guide");
+const tierGuideClose = document.getElementById("close-tier-guide");
+let showingTierGuide = false;
 let hasRecommendation = false;
 let pinnedHelp = null;
 let transientHelp = null;
@@ -72,8 +76,9 @@ function refreshRecommendationPanel() {
   const topic = pinnedHelp || transientHelp;
   const showingHelp = Boolean(topic && helpTopics[topic]);
   helpPanel.hidden = !showingHelp;
-  resultContent.hidden = showingHelp || !hasRecommendation;
-  resultEmpty.hidden = showingHelp || hasRecommendation;
+  tierGuidePanel.hidden = showingHelp || !showingTierGuide;
+  resultContent.hidden = showingHelp || showingTierGuide || !hasRecommendation;
+  resultEmpty.hidden = showingHelp || showingTierGuide || hasRecommendation;
   helpTriggers.forEach(button => {
     button.setAttribute("aria-expanded", String(showingHelp && button.dataset.help === topic));
   });
@@ -94,6 +99,167 @@ function dismissHelp() {
   refreshRecommendationPanel();
 }
 
+
+// Numeric fields: prevent non-numeric input and clamp only after editing finishes.
+// Clamping on each keystroke is avoided so typing values such as 0.05 remains natural.
+const numericFields = [
+  ["estimate", "추정 숙련도"], ["accuracy", "최근 정답률"],
+  ["relative_time", "상대 풀이 시간"], ["errors", "연속 오답 횟수"],
+];
+const numericInputs = numericFields.map(([id]) => document.getElementById(id));
+
+function numericPattern(integer) {
+  return integer ? /^\d*$/ : /^\d*(?:\.\d*)?$/;
+}
+function updateFieldNotice(el, message = "") {
+  const note = el.closest(".field").querySelector(".field-validation");
+  note.textContent = message;
+  note.hidden = !message;
+}
+function normalizeNumericInput(el) {
+  const integer = el.dataset.integer === "true";
+  const min = Number(el.dataset.min);
+  const max = Number(el.dataset.max);
+  if (!el.value.trim() || !numericPattern(integer).test(el.value) || el.value === ".") {
+    updateFieldNotice(el, "숫자 값을 입력해 주세요.");
+    return false;
+  }
+  const n = Number(el.value);
+  if (!Number.isFinite(n)) {
+    updateFieldNotice(el, "유효한 숫자만 입력해 주세요.");
+    return false;
+  }
+  const normalized = Math.min(max, Math.max(min, integer ? Math.round(n) : n));
+  if (normalized !== n) {
+    el.value = integer ? String(normalized) : normalized.toFixed(2);
+    updateFieldNotice(el, `입력 범위 ${min}~${max}에 맞춰 ${el.value}(으)로 조정했어요.`);
+  } else {
+    updateFieldNotice(el);
+  }
+  return true;
+}
+function normalizeNumericInputs() {
+  let valid = true;
+  for (const el of numericInputs) {
+    if (!normalizeNumericInput(el)) valid = false;
+  }
+  if (!valid) {
+    numericInputs.find(el => !el.value.trim() || el.value === ".")?.focus();
+    throw new Error("입력 범위에 맞는 숫자를 모두 입력해 주세요.");
+  }
+}
+for (const el of numericInputs) {
+  const pattern = numericPattern(el.dataset.integer === "true");
+  el.addEventListener("beforeinput", event => {
+    if (!event.data || event.isComposing) return;
+    if (event.inputType !== "insertText") return;
+    const start = el.selectionStart ?? el.value.length;
+    const end = el.selectionEnd ?? start;
+    const candidate = el.value.slice(0, start) + event.data + el.value.slice(end);
+    if (!pattern.test(candidate)) {
+      event.preventDefault();
+      updateFieldNotice(el, "숫자만 입력할 수 있어요.");
+    }
+  });
+  el.addEventListener("paste", event => {
+    const pasted = event.clipboardData?.getData("text") ?? "";
+    const start = el.selectionStart ?? el.value.length;
+    const end = el.selectionEnd ?? start;
+    const candidate = el.value.slice(0, start) + pasted + el.value.slice(end);
+    if (!pattern.test(candidate)) {
+      event.preventDefault();
+      updateFieldNotice(el, "문자·부호 없이 숫자만 붙여넣어 주세요.");
+    }
+  });
+  el.addEventListener("input", () => {
+    // Fallback for browsers that do not dispatch a cancelable beforeinput.
+    const old = el.value;
+    const cleaned = old.replace(/[^\d.]/g, "");
+    const firstDot = cleaned.indexOf(".");
+    el.value = el.dataset.integer === "true"
+      ? cleaned.replace(/\./g, "")
+      : firstDot < 0 ? cleaned : cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, "");
+    if (el.value !== old) updateFieldNotice(el, "숫자만 입력할 수 있어요.");
+    else updateFieldNotice(el);
+  });
+  el.addEventListener("blur", () => normalizeNumericInput(el));
+}
+
+// Tier-Shared model environment's exact ZPD rule; the guide is explanatory only.
+const TIER_DIFFICULTIES = [0.02, 0.075, 0.17, 0.315, 0.50, 0.685, 0.83, 0.925, 0.98];
+function tierThreshold(index) {
+  const w = TIER_DIFFICULTIES;
+  const spacing = index === 0 ? w[1] - w[0]
+    : index === 8 ? w[8] - w[7]
+    : Math.min(w[index] - w[index-1], w[index+1] - w[index]);
+  return 0.85 * spacing;
+}
+function renderTierGuide() {
+  const list = document.getElementById("tier-guide-list");
+  list.replaceChildren();
+  const rawAbility = Number(document.getElementById("estimate").value);
+  const validAbility = document.getElementById("estimate").value.trim() !== "" &&
+    Number.isFinite(rawAbility) && rawAbility >= 0.05 && rawAbility <= 1;
+  document.getElementById("tier-guide-current-caption").textContent = validAbility
+    ? `현재 입력한 추정 숙련도: ${rawAbility.toFixed(3)} (하늘색 선)`
+    : "숙련도를 0.05~1.00으로 입력하면 현재 위치도 함께 표시해요.";
+  TIER_DIFFICULTIES.forEach((difficulty, i) => {
+    const tau = tierThreshold(i);
+    const low = difficulty - tau;
+    const high = difficulty + tau / 2;
+    const validLow = Math.max(0.05, low);
+    const validHigh = Math.min(1, high);
+    const inDomain = validLow <= validHigh;
+
+    const row = document.createElement("div");
+    row.className = "tier-guide-row";
+    row.setAttribute("aria-label", `Tier ${i+1}, ${9-i}등급, 난이도 ${difficulty.toFixed(3)}, `
+      + (inDomain ? `ZPD 추정 숙련도 ${validLow.toFixed(3)}부터 ${validHigh.toFixed(3)}` : "입력 숙련도 범위 내 ZPD 구간 없음"));
+    const label = document.createElement("div");
+    label.className = "tier-guide-label";
+    label.innerHTML = `T${i+1} · ${9-i}등급<small>난이도 ${difficulty.toFixed(3)}</small>`;
+    const track = document.createElement("div");
+    track.className = "tier-guide-track";
+    const band = document.createElement("span");
+    band.className = "tier-guide-band" + (inDomain ? "" : " outside");
+    band.style.left = `${Math.max(0, low)*100}%`;
+    band.style.width = `${Math.max(0, Math.min(1,high)-Math.max(0,low))*100}%`;
+    const point = document.createElement("span");
+    point.className = "tier-guide-difficulty";
+    point.style.left = `${difficulty*100}%`;
+    track.append(band,point);
+    if (validAbility) {
+      const currentMarker = document.createElement("span");
+      currentMarker.className = "tier-guide-current";
+      currentMarker.style.left = `${rawAbility * 100}%`;
+      track.appendChild(currentMarker);
+      if (inDomain && rawAbility >= validLow && rawAbility <= validHigh) {
+        track.classList.add("tier-guide-current-match");
+      }
+    }
+    const caption = document.createElement("div");
+    caption.className = "tier-guide-range" + (inDomain ? "" : " unavailable");
+    caption.textContent = inDomain ? `ZPD 숙련도 ${validLow.toFixed(3)} ~ ${validHigh.toFixed(3)}` : "현재 숙련도 입력 범위 내 해당 구간 없음";
+    row.append(label,track,caption);
+    list.appendChild(row);
+  });
+}
+renderTierGuide();
+document.getElementById("estimate").addEventListener("input", renderTierGuide);
+document.getElementById("estimate").addEventListener("blur", renderTierGuide);
+tierGuideOpen.addEventListener("click", () => {
+  pinnedHelp = null;
+  transientHelp = null;
+  showingTierGuide = true;
+  refreshRecommendationPanel();
+  if (window.matchMedia("(max-width:1080px)").matches) {
+    document.querySelector(".result-panel").scrollIntoView({behavior:"smooth", block:"start"});
+  }
+});
+tierGuideClose.addEventListener("click", () => {
+  showingTierGuide = false;
+  refreshRecommendationPanel();
+});
 
 const presets = {
   beginner: { estimate: 0.10, accuracy: 0.20, relative_time: 0.80, errors: 5, previous_tier: 2, last_hint: 1 },
@@ -200,6 +366,7 @@ function renderResult(data, state) {
   zpd.className = `zpd-pill ${["appropriate", "too_easy", "too_hard"].includes(data.zpd_status) ? data.zpd_status : ""}`;
   renderScale(tier);
   hasRecommendation = true;
+  showingTierGuide = false;
   dismissHelp();
 }
 
@@ -222,6 +389,7 @@ form.addEventListener("submit", async (event) => {
   hideError();
   let state;
   try {
+    normalizeNumericInputs();
     state = readState();
   } catch (error) {
     showError(error.message);
@@ -273,6 +441,7 @@ document.querySelectorAll("[data-preset]").forEach((button) => {
       }
     }
     resetResult();
+    renderTierGuide();
   });
 });
 
