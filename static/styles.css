@@ -68,7 +68,7 @@ h2 { margin: 0 0 6px; font-size: 25px; font-weight: 750; letter-spacing: -.7px; 
 .field-number { display: inline-grid; place-items: center; width: 21px; height: 21px; flex-shrink: 0; border-radius: 6px; background: rgba(89, 212, 175, .10); color: var(--accent); font-size: 10px; font-weight: 700; }
 .field-hint { display: flex; justify-content: space-between; gap: 8px; color: var(--soft); font-size: 10px; margin: 6px 0 10px; min-height: 16px; }
 .field-hint span { color: #8ccdbb; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.field input[type="number"], .field select {
+.field input[type="number"], .field input[type="text"], .field select {
   width: 100%; height: 46px; background: var(--field); color: #e7f2fa; border: 1px solid rgba(151, 177, 204, .20); border-radius: 9px; padding: 0 13px; outline: none;
   font-size: 14px; font-variant-numeric: tabular-nums; transition: border-color .15s, box-shadow .15s;
 }
@@ -262,3 +262,59 @@ h2 { margin: 0 0 6px; font-size: 25px; font-weight: 750; letter-spacing: -.7px; 
   .field-heading label { font-size: 12px; }
   .help-panel h3 { font-size: 21px; }
 }
+
+
+/* v2 UI fixes — common help alignment and SVG logo center */
+.brand-symbol { display:grid; place-items:center; padding:0; line-height:1; flex-shrink:0; }
+.brand-sigma { width:27px; height:27px; display:block; }
+.visually-hidden { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important; }
+.hint-field .field-heading { width:100%; }
+.hint-field-title { display:inline-flex; gap:8px; align-items:center; font-size:12px; font-weight:730; color:#e0eaf2; }
+.field-heading .field-help-btn { margin-left:auto; }
+.field-validation { margin:6px 1px 0; min-height:15px; font-size:10px; color:#ffd2a6; line-height:1.5; }
+.zpd-numeric { font-variant-numeric:tabular-nums; }
+
+/* Pre-recommendation Tier/ZPD guide — same dark UI palette */
+.tier-guide-open { margin-top:23px; border:1px solid rgba(85,224,188,.55); border-radius:9px; padding:11px 16px; background:rgba(85,224,188,.10); color:#90efd4; font-size:12px; font-weight:750; }
+.tier-guide-open:hover, .tier-guide-open:focus-visible { background:rgba(85,224,188,.20); outline:2px solid rgba(85,224,188,.30); }
+.tier-guide-panel { padding-top:12px; }
+.tier-guide-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.tier-guide-eyebrow { color:#7bd8c2; font-size:10px; font-weight:800; letter-spacing:1.1px; }
+.tier-guide-heading h3 { margin:4px 0 9px; font-size:19px; letter-spacing:-.45px; }
+.tier-guide-close { flex-shrink:0; background:transparent; border:1px solid rgba(151,177,204,.32); border-radius:7px; color:#acc5d5; padding:6px 10px; font-size:11px; }
+.tier-guide-close:hover { color:#fff; background:rgba(151,177,204,.15); }
+.tier-guide-intro { color:#9bb6ca; font-size:11px; line-height:1.7; margin:3px 0 15px; }
+.tier-guide-intro b { color:#c6f5e7; }
+.tier-guide-legend { display:flex; flex-wrap:wrap; gap:12px; font-size:10px; color:#aec3d1; margin-bottom:12px; }
+.tier-guide-legend>span { display:inline-flex; align-items:center; gap:6px; }
+.tier-guide-key { display:inline-block; width:14px; height:9px; border-radius:2px; }
+.tier-guide-key-band { background:rgba(85,224,188,.65); }
+.tier-guide-key-point { background:#ffd28b; width:3px; height:13px; }
+.tier-guide-axis { margin-left:105px; display:flex; justify-content:space-between; color:#809cb0; font-size:9px; padding:0 0 7px; font-variant-numeric:tabular-nums; }
+.tier-guide-list { display:flex; flex-direction:column; gap:9px; }
+.tier-guide-row { display:grid; grid-template-columns:95px minmax(0,1fr); column-gap:10px; align-items:center; }
+.tier-guide-label { font-size:11px; font-weight:780; color:#e1eff3; }
+.tier-guide-label small { display:block; color:#86a5b9; font-size:9px; font-weight:500; }
+.tier-guide-track { position:relative; height:22px; border-radius:5px; background:rgba(114,146,174,.12); border:1px solid rgba(131,165,191,.14); }
+.tier-guide-track:before { content:""; position:absolute; z-index:1; left:5%; top:0; bottom:0; border-left:1px dashed rgba(245,245,245,.28); }
+.tier-guide-band { position:absolute; top:3px; bottom:3px; border-radius:4px; background:rgba(85,224,188,.48); }
+.tier-guide-band.outside { background:rgba(244,157,157,.28); }
+.tier-guide-difficulty { position:absolute; z-index:2; top:-3px; bottom:-3px; border-left:3px solid #ffd28b; }
+.tier-guide-range { grid-column:2; margin-top:3px; font-size:9px; color:#96b8c9; font-variant-numeric:tabular-nums; }
+.tier-guide-range.unavailable { color:#edb6ae; }
+.tier-guide-rule { margin:15px 0 7px; border-radius:7px; padding:10px 11px; color:#c3dbdd; background:rgba(85,224,188,.07); border:1px solid rgba(85,224,188,.16); font-size:11px; line-height:1.65; }
+.tier-guide-caution { font-size:10px; line-height:1.7; margin:10px 0 0; color:#8ea9b8; }
+@media (max-width:600px) {
+  .tier-guide-panel { padding-top:0; }
+  .tier-guide-heading h3 { font-size:17px; }
+  .tier-guide-row { grid-template-columns:76px minmax(0,1fr); column-gap:6px; }
+  .tier-guide-axis { margin-left:82px; }
+  .tier-guide-track { height:20px; }
+  .tier-guide-label { font-size:10px; }
+}
+
+/* Current entered learner ability overlay on the Tier guide */
+.tier-guide-key-current { background:#77c6f5; width:3px; height:13px; }
+.tier-guide-current-caption { font-size:10px; color:#80c9f0; margin:0 0 8px; }
+.tier-guide-current { position:absolute; z-index:3; top:-3px; bottom:-3px; border-left:2px dashed #77c6f5; }
+.tier-guide-current-match { box-shadow:0 0 0 1px rgba(85,224,188,.6); }
