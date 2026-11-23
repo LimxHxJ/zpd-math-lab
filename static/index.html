@@ -6,15 +6,15 @@
   <meta name="theme-color" content="#0b1324" />
   <meta name="description" content="학습된 PPO 강화학습 모델로 학생의 학습 상태에 맞는 수학 문제 난이도를 추천하는 연구 프로젝트 데모" />
   <title>ZPD Math Lab | 맞춤형 수학 난이도 추천</title>
-  <link rel="stylesheet" href="/static/styles.css?v=zpd-help-1" />
-  <script src="/static/app.js?v=zpd-help-1" defer></script>
+  <link rel="stylesheet" href="/static/styles.css?v=zpd-guide-2" />
+  <script src="/static/app.js?v=zpd-guide-2" defer></script>
 </head>
 <body>
   <div class="page-glow page-glow-one" aria-hidden="true"></div>
   <div class="page-glow page-glow-two" aria-hidden="true"></div>
   <header class="site-header frame">
     <a class="brand" href="/" aria-label="ZPD Math Lab 홈">
-      <span class="brand-symbol" aria-hidden="true">∑</span>
+      <span class="brand-symbol" aria-hidden="true"><svg class="brand-sigma" viewBox="0 0 48 48" fill="none" focusable="false"><path d="M35 11H14L26 24L14 37H35" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <span class="brand-name">ZPD <span>Math Lab</span></span>
     </a>
     <div class="header-right">
@@ -76,22 +76,26 @@
             <div class="field">
               <div class="field-heading"><label for="estimate"><span class="field-number">01</span> 추정 숙련도</label><button type="button" class="field-help-btn" data-help="estimate" aria-label="추정 숙련도 자세한 설명" aria-controls="help-panel" aria-expanded="false" title="자세한 설명 보기">?</button></div>
               <p class="field-hint">학생이 수학을 이해하는 추정 수준 <span>0.05 – 1.00</span></p>
-              <input id="estimate" name="estimate" type="number" min="0.05" max="1" step="0.01" value="0.60" inputmode="decimal" required />
+              <input id="estimate" name="estimate" type="text" class="zpd-numeric" inputmode="decimal" autocomplete="off" spellcheck="false" data-min="0.05" data-max="1" data-integer="false" value="0.60" required />
+              <p class="field-validation" aria-live="polite" hidden></p>
             </div>
             <div class="field">
               <div class="field-heading"><label for="accuracy"><span class="field-number">02</span> 최근 정답률</label><button type="button" class="field-help-btn" data-help="accuracy" aria-label="최근 정답률 자세한 설명" aria-controls="help-panel" aria-expanded="false" title="자세한 설명 보기">?</button></div>
               <p class="field-hint">최근 최대 10문제의 정답 비율 <span>0.00 – 1.00</span></p>
-              <input id="accuracy" name="accuracy" type="number" min="0" max="1" step="0.01" value="0.70" inputmode="decimal" required />
+              <input id="accuracy" name="accuracy" type="text" class="zpd-numeric" inputmode="decimal" autocomplete="off" spellcheck="false" data-min="0" data-max="1" data-integer="false" value="0.70" required />
+              <p class="field-validation" aria-live="polite" hidden></p>
             </div>
             <div class="field">
               <div class="field-heading"><label for="relative_time"><span class="field-number">03</span> 상대 풀이 시간</label><button type="button" class="field-help-btn" data-help="relative_time" aria-label="상대 풀이 시간 자세한 설명" aria-controls="help-panel" aria-expanded="false" title="자세한 설명 보기">?</button></div>
               <p class="field-hint">0=빠름 · <strong>0.50=기준 시간</strong> · 1=느림 <span>0 – 1</span></p>
-              <input id="relative_time" name="relative_time" type="number" min="0" max="1" step="0.01" value="0.50" inputmode="decimal" required />
+              <input id="relative_time" name="relative_time" type="text" class="zpd-numeric" inputmode="decimal" autocomplete="off" spellcheck="false" data-min="0" data-max="1" data-integer="false" value="0.50" required />
+              <p class="field-validation" aria-live="polite" hidden></p>
             </div>
             <div class="field">
               <div class="field-heading"><label for="errors"><span class="field-number">04</span> 연속 오답 횟수</label><button type="button" class="field-help-btn" data-help="errors" aria-label="연속 오답 횟수 자세한 설명" aria-controls="help-panel" aria-expanded="false" title="자세한 설명 보기">?</button></div>
               <p class="field-hint">연속으로 틀린 횟수 · 5회에서 상한 <span>0 – 5회 (정수)</span></p>
-              <input id="errors" name="errors" type="number" min="0" max="5" step="1" value="0" inputmode="numeric" required />
+              <input id="errors" name="errors" type="text" class="zpd-numeric" inputmode="numeric" autocomplete="off" spellcheck="false" data-min="0" data-max="5" data-integer="true" value="0" required />
+              <p class="field-validation" aria-live="polite" hidden></p>
             </div>
             <div class="field">
               <div class="field-heading"><label for="previous_tier"><span class="field-number">05</span> 직전 문제 난이도</label><button type="button" class="field-help-btn" data-help="previous_tier" aria-label="직전 문제 난이도 자세한 설명" aria-controls="help-panel" aria-expanded="false" title="자세한 설명 보기">?</button></div>
@@ -109,7 +113,8 @@
               </select>
             </div>
             <fieldset class="field hint-field">
-              <legend><span class="field-number">06</span> 직전 힌트 사용 <button type="button" class="field-help-btn" data-help="last_hint" aria-label="직전 힌트 사용 자세한 설명" aria-controls="help-panel" aria-expanded="false" title="자세한 설명 보기">?</button></legend>
+              <legend class="visually-hidden">직전 힌트 사용</legend>
+              <div class="field-heading"><span class="hint-field-title"><span class="field-number">06</span> 직전 힌트 사용</span><button type="button" class="field-help-btn" data-help="last_hint" aria-label="직전 힌트 사용 자세한 설명" aria-controls="help-panel" aria-expanded="false" title="자세한 설명 보기">?</button></div>
               <p class="field-hint">바로 앞 문제에서 힌트 사용 여부 <span>0 = 아니요 · 1 = 예</span></p>
               <div class="hint-options">
                 <label class="hint-option"><input type="radio" name="last_hint" value="0" checked /><span>사용 안 함</span></label>
@@ -145,6 +150,22 @@
           </div>
           <h3>나에게 맞는 다음 단계를 찾아보세요</h3>
           <p>왼쪽 입력 항목 옆의 <b>?</b>를 누르면 여기에서 설명을 볼 수 있어요.<br />추천 버튼을 누르면 PPO가 고른 난이도가 표시됩니다.</p>
+          <button type="button" id="open-tier-guide" class="tier-guide-open">9개 Tier 난이도 · ZPD 구간 보기 <span aria-hidden="true">↗</span></button>
+        </div>
+
+        <div id="tier-guide-panel" class="tier-guide-panel" hidden aria-labelledby="tier-guide-heading">
+          <div class="tier-guide-heading">
+            <div><span class="tier-guide-eyebrow">DIFFICULTY &amp; ZPD GUIDE</span><h3 id="tier-guide-heading">9단계 난이도와 ZPD 구간</h3></div>
+            <button type="button" id="close-tier-guide" class="tier-guide-close" aria-label="난이도 설명 닫기">닫기 ×</button>
+          </div>
+          <p class="tier-guide-intro">각 Tier의 <b>난이도 가중치</b>와 해당 Tier를 ZPD에 적합하다고 판정하는 <b>추정 숙련도 범위</b>를 보여줘요.</p>
+          <div class="tier-guide-legend"><span><i class="tier-guide-key tier-guide-key-band"></i>ZPD 추정 숙련도 구간</span><span><i class="tier-guide-key tier-guide-key-point"></i>Tier 난이도</span><span><i class="tier-guide-key tier-guide-key-current"></i>현재 추정 숙련도</span></div>
+          <p id="tier-guide-current-caption" class="tier-guide-current-caption"></p>
+          <div class="tier-guide-axis" aria-hidden="true"><span>0</span><span>0.25</span><span>0.50</span><span>0.75</span><span>1.00</span></div>
+          <div id="tier-guide-list" class="tier-guide-list" role="img" aria-label="Tier 1부터 9까지의 난이도 가중치와 프로젝트 규칙에 따른 ZPD 숙련도 구간"></div>
+          <p class="tier-guide-rule">판정 규칙: 난이도 <b>d</b>, 기준 폭 <b>τ</b>에 대해 <b>d − τ ≤ 추정 숙련도 ≤ d + τ/2</b></p>
+          <p class="tier-guide-caution">※ Tier 1의 계산상 ZPD 상한은 약 0.043으로, 입력 가능한 최저 숙련도 0.05보다 낮아요. 그래서 현재 구현에서 Tier 1은 유효 숙련도 범위 내 ZPD 구간이 없습니다. 그래도 연속 오답 회복을 위해 추천될 수 있어요.</p>
+          <p class="tier-guide-caution">※ 이는 실제 학생 데이터를 분석한 ZPD 구간이 아니라 프로젝트에서 정의한 규칙 기반 구간입니다. Tier·등급은 실제 시험 등급을 뜻하지 않습니다.</p>
         </div>
 
         <div id="help-panel" class="help-panel" hidden aria-live="polite">
